@@ -1,4 +1,4 @@
-import { ConfigTree, allValues, findEntries, parseConfigTree } from "./configTree";
+import { ConfigTree, allValues, findEntries, findScopedEntries, parseConfigTree, vdomKey } from "./configTree";
 
 /**
  * Group name -> member names, from address groups (`firewall addrgrp`,
@@ -25,6 +25,26 @@ export function parseAddressGroups(config: string | ConfigTree): GroupMembers {
   }
 
   return groups;
+}
+
+/**
+ * Groups keyed by VDOM (see vdomKey), so a group name in one VDOM never
+ * resolves to the members of a same-named group in another.
+ */
+export function parseScopedAddressGroups(config: string | ConfigTree): Map<string, GroupMembers> {
+  const tree = typeof config === "string" ? parseConfigTree(config) : config;
+  const byVdom = new Map<string, GroupMembers>();
+
+  for (const section of GROUP_SECTIONS) {
+    for (const { vdom, entry } of findScopedEntries(tree, section)) {
+      const key = vdomKey(vdom);
+      const groups = byVdom.get(key) ?? new Map<string, string[]>();
+      groups.set(entry.name, [...(groups.get(entry.name) ?? []), ...allValues(entry, "member")]);
+      byVdom.set(key, groups);
+    }
+  }
+
+  return byVdom;
 }
 
 /**

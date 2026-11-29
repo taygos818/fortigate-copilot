@@ -1,5 +1,5 @@
 import { FirewallPolicy } from "../types/firewall";
-import { ConfigTree, allValues, findEntries, firstValue, parseConfigTree } from "./configTree";
+import { ConfigTree, allValues, findScopedEntries, firstValue, parseConfigTree } from "./configTree";
 
 /**
  * Parse every `config firewall policy` section (one per VDOM in a multi-VDOM
@@ -10,11 +10,12 @@ import { ConfigTree, allValues, findEntries, firstValue, parseConfigTree } from 
 export function parsePolicies(config: string | ConfigTree): FirewallPolicy[] {
   const tree = typeof config === "string" ? parseConfigTree(config) : config;
 
-  return findEntries(tree, "firewall policy").map((entry) => {
+  return findScopedEntries(tree, "firewall policy").map(({ vdom, entry }) => {
     const id = Number.parseInt(entry.name, 10);
 
     return {
       id: Number.isNaN(id) ? -1 : id,
+      ...(vdom ? { vdom } : {}),
       name: firstValue(entry, "name"),
       srcintf: allValues(entry, "srcintf"),
       dstintf: allValues(entry, "dstintf"),

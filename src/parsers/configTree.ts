@@ -169,6 +169,56 @@ export function findSections(tree: ConfigTree, path: string): ConfigSection[] {
   return found;
 }
 
+/** An entry together with the VDOM whose `config vdom` / `edit <vdom>` block holds it. */
+export interface ScopedEntry {
+  /** Undefined for single-VDOM exports and for sections outside any VDOM (such as `config global`). */
+  vdom?: string;
+  entry: ConfigEntry;
+}
+
+export interface ScopedSection {
+  vdom?: string;
+  section: ConfigSection;
+}
+
+/**
+ * Like findSections, but records which VDOM each section belongs to, so that
+ * objects with the same name in different VDOMs are not mixed up.
+ */
+export function findScopedSections(tree: ConfigTree, path: string): ScopedSection[] {
+  const wanted = normalizeSpaces(path);
+  const found: ScopedSection[] = [];
+
+  const visitSections = (sections: ConfigSection[], vdom: string | undefined) => {
+    for (const section of sections) {
+      if (section.path === wanted) {
+        found.push({ vdom, section });
+        continue;
+      }
+
+      for (const entry of section.entries) {
+        // `config vdom` / `edit <name>` opens that VDOM's namespace.
+        const entryVdom = section.path === "vdom" && entry.name ? entry.name : vdom;
+        visitSections(entry.sections, entryVdom);
+      }
+    }
+  };
+
+  visitSections(tree.sections, undefined);
+  return found;
+}
+
+export function findScopedEntries(tree: ConfigTree, path: string): ScopedEntry[] {
+  return findScopedSections(tree, path).flatMap(({ vdom, section }) =>
+    section.entries.map((entry) => ({ vdom, entry }))
+  );
+}
+
+/** Key for per-VDOM maps; "" stands for "no VDOM" (single-VDOM exports). */
+export function vdomKey(vdom: string | undefined): string {
+  return vdom ?? "";
+}
+
 /** First value of a setting, or undefined. */
 export function firstValue(entry: { settings: Record<string, string[]> }, key: string): string | undefined {
   return entry.settings[key]?.[0];

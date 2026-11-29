@@ -6,6 +6,7 @@ type FindingSeverity = "critical" | "high" | "medium" | "low" | "info";
 
 interface FirewallPolicy {
   id: number;
+  vdom?: string;
   name?: string;
   srcintf: string[];
   dstintf: string[];
@@ -18,6 +19,7 @@ interface FirewallPolicy {
 interface LinkedPublishedService {
   objectType: "vip" | "virtual-server";
   objectName: string;
+  vdom?: string;
   externalInterface?: string;
   externalIp?: string;
   externalPort?: string;
@@ -29,6 +31,7 @@ interface LinkedPublishedService {
 
 interface Finding {
   id: string;
+  vdom?: string;
   severity: FindingSeverity;
   title: string;
   summary: string;
@@ -426,7 +429,7 @@ export default function HomePage() {
               <div style={{ display: "grid", gap: 12 }}>
                 {result.linkedPublishedServices.map((service) => (
                   <div
-                    key={`${service.objectType}-${service.objectName}`}
+                    key={`${service.vdom ?? ""}:${service.objectType}-${service.objectName}`}
                     style={{
                       border: "1px solid #334155",
                       borderRadius: 12,
@@ -439,6 +442,7 @@ export default function HomePage() {
                     </div>
                     <div style={{ color: "#94a3b8", marginTop: 4 }}>
                       {service.objectType}
+                      {service.vdom ? ` · VDOM ${service.vdom}` : ""}
                     </div>
 
                     <div style={{ marginTop: 12, display: "grid", gap: 6 }}>

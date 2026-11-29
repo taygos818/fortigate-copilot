@@ -6,6 +6,8 @@ export type PublishedObjectType = "vip" | "virtual-server";
 
 export interface FirewallPolicy {
   id: number;
+  /** Owning VDOM in a multi-VDOM backup; undefined for single-VDOM exports. */
+  vdom?: string;
   name?: string;
   srcintf: string[];
   dstintf: string[];
@@ -21,6 +23,7 @@ export interface FirewallPolicy {
 
 export interface VirtualIp {
   name: string;
+  vdom?: string;
   type?: string;
   extip?: string;
   extintf?: string;
@@ -41,6 +44,7 @@ export interface VirtualServerRealServer {
 
 export interface VirtualServer {
   name: string;
+  vdom?: string;
   interface?: string;
   ip?: string;
   port?: string;
@@ -54,6 +58,7 @@ export interface VirtualServer {
 export interface LinkedPublishedService {
   objectType: PublishedObjectType;
   objectName: string;
+  vdom?: string;
   externalInterface?: string;
   externalIp?: string;
   externalPort?: string;
@@ -64,8 +69,12 @@ export interface LinkedPublishedService {
   linkedVia: Record<number, string[]>;
 }
 
+export type FindingRule = "unlinked" | "any-source" | "broad-service" | "wan-published";
+
 export interface Finding {
   id: string;
+  rule?: FindingRule;
+  vdom?: string;
   severity: FindingSeverity;
   title: string;
   summary: string;
