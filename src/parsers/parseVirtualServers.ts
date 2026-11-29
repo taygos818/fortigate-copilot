@@ -1,5 +1,5 @@
 import { VirtualServer, VirtualServerRealServer } from "../types/firewall";
-import { ConfigEntry, ConfigTree, findEntries, firstValue, nestedEntries, parseConfigTree } from "./configTree";
+import { ConfigEntry, ConfigTree, findScopedEntries, firstValue, nestedEntries, parseConfigTree } from "./configTree";
 
 /**
  * Parse `config firewall virtual-server` sections into VirtualServer[].
@@ -11,8 +11,9 @@ import { ConfigEntry, ConfigTree, findEntries, firstValue, nestedEntries, parseC
 export function parseVirtualServers(config: string | ConfigTree): VirtualServer[] {
   const tree = typeof config === "string" ? parseConfigTree(config) : config;
 
-  return findEntries(tree, "firewall virtual-server").map((entry) => ({
+  return findScopedEntries(tree, "firewall virtual-server").map(({ vdom, entry }) => ({
     name: entry.name || "unknown",
+    ...(vdom ? { vdom } : {}),
     interface: firstValue(entry, "interface"),
     ip: firstValue(entry, "ip"),
     port: firstValue(entry, "port"),

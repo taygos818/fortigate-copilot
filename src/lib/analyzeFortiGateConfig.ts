@@ -3,8 +3,8 @@ import { parseConfigTree } from "../parsers/configTree";
 import { parsePolicies } from "../parsers/parsePolicies";
 import { parseVips } from "../parsers/parseVips";
 import { parseVirtualServers } from "../parsers/parseVirtualServers";
-import { parseAddressGroups } from "../parsers/parseAddressGroups";
-import { parseWanInterfaces } from "../parsers/parseInterfaces";
+import { parseScopedAddressGroups } from "../parsers/parseAddressGroups";
+import { parseScopedWanInterfaces } from "../parsers/parseInterfaces";
 import { linkPublishedServices } from "./linkPublishedServices";
 import { checkPublishedServiceFindings } from "../checks/checkPublishedServiceFindings";
 import { calculateRiskScore } from "./riskScore";
@@ -16,11 +16,13 @@ export function analyzeFortiGateConfig(configText: string): AnalysisResult {
   const policies = parsePolicies(tree);
   const vips = parseVips(tree);
   const virtualServers = parseVirtualServers(tree);
-  const groups = parseAddressGroups(tree);
-  const wanInterfaces = parseWanInterfaces(tree);
+  // Groups and WAN names are kept per VDOM so that same-named objects in
+  // different VDOMs never resolve to each other.
+  const groupsByVdom = parseScopedAddressGroups(tree);
+  const wanInterfacesByVdom = parseScopedWanInterfaces(tree);
 
-  const linkedPublishedServices = linkPublishedServices(policies, vips, virtualServers, groups);
-  const findings = checkPublishedServiceFindings(linkedPublishedServices, { groups, wanInterfaces });
+  const linkedPublishedServices = linkPublishedServices(policies, vips, virtualServers, undefined, { groupsByVdom });
+  const findings = checkPublishedServiceFindings(linkedPublishedServices, { groupsByVdom, wanInterfacesByVdom });
   const risk = calculateRiskScore(findings);
   const recommendations = generateRecommendations(findings);
 

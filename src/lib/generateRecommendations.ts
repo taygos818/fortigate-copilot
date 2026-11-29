@@ -1,4 +1,4 @@
-import { Finding } from "../types/firewall";
+import { Finding, FindingRule } from "../types/firewall";
 
 export interface RecommendationsResult {
   summary: string;
@@ -23,34 +23,46 @@ export function generateRecommendations(
   const highCount = findings.filter((f) => f.severity === "high").length;
   const mediumCount = findings.filter((f) => f.severity === "medium").length;
 
-  const anySource = findings.some((f) => f.id.includes("-any-source-"));
-  const broadService = findings.some((f) => f.id.includes("-broad-service-"));
-  const unused = findings.some((f) => f.id.startsWith("unlinked-"));
-  const wan = findings.some((f) => f.id.includes("-wan-published-"));
+  // Prefer the explicit rule; fall back to the id pattern for findings built elsewhere.
+  const matches = (f: Finding, rule: FindingRule) =>
+    f.rule ? f.rule === rule : rule === "unlinked" ? f.id.startsWith("unlinked-") : f.id.includes(`-${rule}-`);
+
+  const vdomsFor = (rule: FindingRule) =>
+    [...new Set(findings.filter((f) => matches(f, rule) && f.vdom).map((f) => f.vdom as string))].sort();
+
+  const inVdoms = (rule: FindingRule) => {
+    const vdoms = vdomsFor(rule);
+    return vdoms.length > 0 ? ` (VDOM${vdoms.length > 1 ? "s" : ""}: ${vdoms.join(", ")})` : "";
+  };
+
+  const anySource = findings.some((f) => matches(f, "any-source"));
+  const broadService = findings.some((f) => matches(f, "broad-service"));
+  const unused = findings.some((f) => matches(f, "unlinked"));
+  const wan = findings.some((f) => matches(f, "wan-published"));
 
   const recommendations: string[] = [];
 
   if (anySource) {
     recommendations.push(
-      "Restrict published services that are exposed to ANY source. Limit access to trusted networks or specific external IP ranges."
+      "Restrict published services that are exposed to ANY source. Limit access to trusted networks or specific external IP ranges." + inVdoms("any-source")
     );
   }
 
   if (broadService) {
     recommendations.push(
-      "Reduce broad service exposure. Replace ALL services with only the required ports and protocols."
+      "Reduce broad service exposure. Replace ALL services with only the required ports and protocols." + inVdoms("broad-service")
     );
   }
 
   if (unused) {
     recommendations.push(
-      "Review published objects with no linked accepting policy and remove the ones that are no longer needed."
+      "Review published objects with no linked accepting policy and remove the ones that are no longer needed." + inVdoms("unlinked")
     );
   }
 
   if (wan) {
     recommendations.push(
-      "Review all internet-facing services to ensure exposure is intentional and properly restricted."
+      "Review all internet-facing services to ensure exposure is intentional and properly restricted." + inVdoms("wan-published")
     );
   }
 

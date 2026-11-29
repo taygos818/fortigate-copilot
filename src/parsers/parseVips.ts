@@ -3,7 +3,7 @@ import {
   ConfigEntry,
   ConfigTree,
   allValues,
-  findEntries,
+  findScopedEntries,
   firstValue,
   nestedEntries,
   parseConfigTree,
@@ -29,11 +29,12 @@ import {
 export function parseVips(config: string | ConfigTree): VirtualIp[] {
   const tree = typeof config === "string" ? parseConfigTree(config) : config;
 
-  return findEntries(tree, "firewall vip").map((entry) => {
+  return findScopedEntries(tree, "firewall vip").map(({ vdom, entry }) => {
     const realServers = realServersOf(entry);
 
     return {
       name: entry.name || "unknown",
+      ...(vdom ? { vdom } : {}),
       type: firstValue(entry, "type"),
       extip: firstValue(entry, "extip"),
       extintf: firstValue(entry, "extintf"),
